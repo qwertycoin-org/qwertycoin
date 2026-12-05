@@ -85,6 +85,13 @@ latest checkpoint.
 | 51119 | Epoch 70 end | `14aa1478f732867821d4d0dbaa04b326c98bfbae93c33597255564bf059a92e3` | `0x43ec9bc623f` |
 | 51839 | Epoch 71 end | `8a938acd7c777b06f50cb55f28fe1e2b214a28064144e45019f7e4babeccf829` | `0x444e6c774ab` |
 | 52559 | Epoch 72 end | `f9e657c868238c2186498d99acb7f9861a7dfae660340f19efa12ff8af4f9303` | `0x44b82bb0809` |
+| 53279 | Epoch 73 end | `c091572c69013a8da78af4f4d06c258d2cf47c7cbe50ed37fb0741a56decb6f4` | `0x451efc7b2bc` |
+| 53999 | Epoch 74 end | `cf192fe549b5cd16d305554fd9ab876d7cb18d3607a2715ada5821f936790d86` | `0x45ac883424c` |
+| 54719 | Epoch 75 end | `0310ff0b6e67f71f7545940b54651b8dc2c523464d6f0b43ba7ce9f7bb9376fc` | `0x46de02e163a` |
+| 55439 | Epoch 76 end | `59a8eed095387d61a0e07c22b86634b775a7e7761ea8916605d096abdcf3677f` | `0x47538e63031` |
+| 56159 | Epoch 77 end | `ffe19c3a186a75cedce20b2d58ee9aba93945293096944d215c0536a39dd201a` | `0x47b23527516` |
+| 56879 | Epoch 78 end | `c9c7d268cbe0ed0a56725715094b005b318058a6790b14127371eea806b95319` | `0x48135d81c44` |
+| 57599 | Epoch 79 end | `81f072e0b59cf02b522321f2ed3a7570aaf22cb8728434468dde2c789645543c` | `0x48827c88a2f` |
 
 Each post-genesis `Epoch N end` entry is the end of a completed 720-block
 EPoSE epoch. The table is intentionally append-only: existing height, hash, and
