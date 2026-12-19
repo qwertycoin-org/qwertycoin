@@ -47,7 +47,7 @@ namespace
     const char* cumulative_difficulty;
   };
 
-  constexpr std::array<expected_checkpoint, 92> expected_mainnet_checkpoints{{
+  constexpr std::array<expected_checkpoint, 95> expected_mainnet_checkpoints{{
     {0,    "4f95857586e2c66063c277370eda99cd75897d773af09f0c3cd1e22f7e87db39", "0x1"},
     {719,  "69cf9a283099298d1ea9c71b14b0f1d73c7ca81c87e4a2303c1ea91ff8c5b68d", "0xde51cae4"},
     {1439, "019b6a911b0fd41f6e83740f1c4c3fc83f5299339b62cb532b48c97b1e2c35f1", "0x3705926df"},
@@ -140,6 +140,9 @@ namespace
     {63359, "ad534b864e56d7c7f6d1ba6c3c63b3c62c0bd07936afc11cae033f653ac041e8", "0x4d80a6e820a"},
     {64079, "60ae4aeb206b14fb7778bc0985b827547f2ba44848a551798176e53b02eea5fc", "0x4dfd6f1190b"},
     {64799, "52ae67c7917a3874f1fa72ada243695f6c8d0da3b0a72accf1cf24b674636cdb", "0x4e5ac7d8355"},
+    {65519, "5e05099a9c118ae57380475b2c84904ecfca9024dc354bf63cd89375d4a6a5e0", "0x4eb6ebd5997"},
+    {66239, "e3234dfe758526b3206705d2e89a0b7a6dd878ccc47ec8f3fafecf6f71a29ce5", "0x4f119b098af"},
+    {66959, "6a714a79d866fcefcd3cb947fcdba68c8c365c823b146bcc17b304ac1e246e45", "0x4f6c793ba78"},
   }};
 }
 
