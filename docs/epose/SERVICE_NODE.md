@@ -206,3 +206,53 @@ reward addresses, keystore contents, or private host configuration.
   one-file repair option above and verify that the public identity is unchanged.
 - Do not bypass admission, committee, epoch, or qualification rules during
   testing.
+
+### Recovering an expired registered identity
+
+The automatic enrollment producer distinguishes a never-registered identity from
+an expired identity using the **latest canonical lifecycle descriptor**, not the
+list of descriptors active in the target epoch. An expired identity retains its
+history: submitting a second initial registration is correctly rejected.
+
+With the original keystore, reward address and endpoint configuration intact,
+the producer builds the existing predecessor-bound descriptor update and normal
+admission proof for a future epoch. It increments the descriptor sequence and
+preserves the service/operator keys and reward binding. It does not backdate
+membership, alter expired epochs, weaken admission, or guarantee qualification.
+An already committed target-epoch descriptor is reused for admission-only
+recovery. A later canonical descriptor defers work; an explicit deregistration
+is not automatically reversed. The canonical descriptor is read again after
+reorgs, and pending work still passes canonical ingress validation before relay.
+
+Do not replace an identity or increase its RAM limit to fix a repeated invalid
+initial-enrollment loop. Diagnose OOM separately using timestamped kernel events
+and cgroup counters; an old Docker OOM flag alone is insufficient.
+
+### Host-network siblings and local hostname aliases
+
+Check name resolution **inside every daemon container**, including the node's
+own advertised public hostname. Host-network containers can inherit a host
+entry such as `127.0.1.1 node.example.org`. EPoSE intentionally refuses to dial
+loopback/private addresses; a sibling on another port of the same host then
+fails with `address_prohibited`, despite being reachable from an external seed.
+Do not disable that address protection or change quorum rules.
+
+Keep the advertised hostname and identity unchanged. Where the public address
+is stable, a service-scoped Compose override can map the existing hostname to
+its independently verified **public** address:
+
+```yaml
+services:
+  node1: # Repeat for each existing sibling service; retain the real service names.
+    extra_hosts:
+      - "${EPOSE_PUBLIC_HOSTNAME:?required}:${EPOSE_PUBLIC_IPV4:?required}"
+```
+
+Merge this with existing `extra_hosts` entries and inspect the rendered Compose
+configuration before deployment. Never paste documentation/private IP ranges
+as live endpoints. This mapping must be reviewed when the public IP changes.
+Apply through the normal sequential deployment process, preserving images,
+chain/identity volumes and rollback configuration. Check container-local
+`getent ahosts <advertised-hostname>` and endpoint reachability from both the
+container and an independent host. Then verify receipts and completed-epoch
+qualification; endpoint readiness alone is not a qualification test.

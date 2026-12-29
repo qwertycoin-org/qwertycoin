@@ -182,6 +182,20 @@ namespace epose
       const std::function<void(const std::vector<std::string> &)> &relay,
       bool &save_failed, bool &newly_accepted);
 
+  enum class service_enrollment_action_v2
+  {
+    initial,
+    renewal,
+    deferred,
+    deregistered
+  };
+
+  // Local producer policy, not consensus. Supply the latest canonical history
+  // entry, including expired and future entries; an active-epoch lookup cannot
+  // distinguish an unknown identity from an expired or deregistered one.
+  service_enrollment_action_v2 select_service_enrollment_action_v2(
+      const identity_descriptor_v2 *latest, uint64_t target_epoch);
+
   // Builds the canonical first registration and admission for one target
   // epoch. The caller must supply the exact canonical block hash at the
   // policy-derived historical context height. RandomX is never bypassed.

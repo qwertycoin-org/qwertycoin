@@ -41,6 +41,7 @@ not renamed.
 | `descriptor_expired` | descriptor validation | Reserved for an existing descriptor-expiry rejection boundary; this observability change adds no new expiry rule. |
 | `descriptor_commitment_mismatch` | descriptor validation | Returned or advertised descriptor hash did not match frozen membership. |
 | `dns_resolution_failed` | network connect | The endpoint name could not be resolved. |
+| `address_prohibited` | network connect | Local dial policy rejected a non-public address. Check container-local hostname aliases before changing networking; never disable the address guard. |
 | `connection_refused` | network connect | The remote host refused the TCP connection. |
 | `transport_timeout` | network connect / HTTP | Connect, send, or receive exceeded the existing probe timeout. |
 | `transport_failure` | network connect / HTTP | Another bounded transport failure occurred. |

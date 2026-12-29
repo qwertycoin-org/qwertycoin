@@ -808,13 +808,24 @@ namespace cryptonote
       boost::system::error_code error;
       boost::filesystem::remove(pending_path, error);
     };
-    const auto descriptors =
-        m_blockchain_storage.get_epose_identity_descriptors_v2(target_epoch);
-    const auto existing = std::find_if(
-        descriptors.begin(), descriptors.end(), [this](const auto &descriptor) {
-          return descriptor.identity_id == m_epose_v2_identity_id;
-        });
-    if (existing != descriptors.end())
+    qwertycoin::epose::identity_descriptor_v2 latest_descriptor{};
+    bool known_identity = false;
+    if (!m_blockchain_storage.get_epose_latest_identity_descriptor_v2(
+            m_epose_v2_identity_id, latest_descriptor, known_identity))
+      return false;
+    const auto *existing = known_identity ? &latest_descriptor : nullptr;
+    const auto action = qwertycoin::epose::select_service_enrollment_action_v2(
+        existing, target_epoch);
+    if (action == qwertycoin::epose::service_enrollment_action_v2::deferred
+        || action == qwertycoin::epose::service_enrollment_action_v2::deregistered)
+    {
+      m_epose_v2_producer_cancel.store(true, std::memory_order_relaxed);
+      m_epose_v2_pending_envelopes.clear();
+      discard_pending();
+      m_epose_v2_pending_epoch = std::numeric_limits<uint64_t>::max();
+      return true;
+    }
+    if (existing != nullptr)
     {
       if (existing->service_public_key
           != m_epose_v2_keystore.service_public_key)
@@ -840,12 +851,17 @@ namespace cryptonote
               parameters.parameter_set_hash, endpoint)
           != existing->endpoint_descriptor_hash)
       {
-        MERROR("EPoSE-v2 configured endpoint does not match the active descriptor");
+        MERROR("EPoSE-v2 configured endpoint does not match the canonical descriptor");
         return false;
       }
-      remember_epose_v2_endpoint(parameters, endpoint);
-      if (!relay_local_epose_v2_endpoint(parameters, endpoint))
-        return false;
+      // The historical endpoint still authenticates the local configuration,
+      // but an expired endpoint must not block recovery by failing relay.
+      if (target_epoch < existing->expiry_epoch)
+      {
+        remember_epose_v2_endpoint(parameters, endpoint);
+        if (!relay_local_epose_v2_endpoint(parameters, endpoint))
+          return false;
+      }
       if (m_blockchain_storage.has_epose_admission_v2(
               m_epose_v2_identity_id, target_epoch))
       {
@@ -979,7 +995,7 @@ namespace cryptonote
           return false;
         configuration.expiry_epoch = target_epoch + 2;
         m_epose_v2_producer_cancel.store(false, std::memory_order_relaxed);
-        const bool renewal = existing != descriptors.end();
+        const bool renewal = existing != nullptr;
         const qwertycoin::epose::identity_descriptor_v2 current_descriptor =
             renewal ? *existing : qwertycoin::epose::identity_descriptor_v2{};
         m_epose_v2_producer_future = std::async(

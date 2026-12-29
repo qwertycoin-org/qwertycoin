@@ -1157,3 +1157,161 @@ TEST(review3, lone_admission_requires_canonical_lifecycle)
     EXPECT_EQ(canonical_l ? 1u : 0u, pool.size());
   }
 }
+
+TEST(epose_service_producer_v2, expired_history_recovers_with_bound_update_not_registration)
+{
+  const auto policy = parameters();
+  auto config = configuration();
+  service_enrollment_v2 initial{};
+  ASSERT_EQ(service_producer_status_v2::accepted, build_initial_service_enrollment_v2(
+      policy, config, policy.genesis_hash, 1000, initial));
+  semantic_state_v2 state{policy.nettype, policy.genesis_hash, policy.parameter_set_hash,
+      policy.timing, policy.admission, policy.committee};
+  class recovery_contexts final : public canonical_context_source_v2
+  {
+  public:
+    crypto::hash genesis;
+    bool block_hash(uint64_t height, crypto::hash &hash) const override
+    {
+      hash = height == 0 ? genesis : height == 2880 ? hash_text("recovery-context") : crypto::null_hash;
+      return hash != crypto::null_hash;
+    }
+    bool round_anchor(uint64_t, uint64_t, crypto::hash &) const override { return false; }
+  } source;
+  source.genesis = policy.genesis_hash;
+  semantic_apply_summary_v2 summary{};
+  ASSERT_EQ(semantic_status_v2::accepted, state.apply_transaction(
+      initial.records, {1, false, nullptr, nullptr}, source, summary));
+  const auto identity = initial.lifecycle.next_descriptor.identity_id;
+  config.target_epoch = 5;
+  config.expiry_epoch = 7;
+  ASSERT_TRUE(state.lifecycle().descriptors_for_epoch(5).empty());
+  ASSERT_NE(nullptr, state.lifecycle().latest(identity));
+  EXPECT_EQ(service_enrollment_action_v2::renewal,
+      select_service_enrollment_action_v2(state.lifecycle().latest(identity), 5));
+
+  // Reproduce the old producer decision: absence from the active list was
+  // incorrectly treated as absence from history. Consensus must still reject it.
+  service_enrollment_v2 wrong{};
+  ASSERT_EQ(service_producer_status_v2::accepted, build_initial_service_enrollment_v2(
+      policy, config, hash_text("recovery-context"), 1000, wrong));
+  auto history = state.lifecycle();
+  EXPECT_EQ(lifecycle_status_v2::identity_already_exists, history.apply(wrong.lifecycle, 4, 5));
+
+  service_enrollment_v2 recovered{};
+  const auto predecessor = *state.lifecycle().latest(identity);
+  ASSERT_EQ(service_producer_status_v2::accepted, build_service_renewal_enrollment_v2(
+      policy, config, predecessor, hash_text("recovery-context"), 1000, recovered));
+  EXPECT_EQ(lifecycle_action_v2::update_descriptor, recovered.lifecycle.action);
+  EXPECT_EQ(predecessor.sequence + 1, recovered.lifecycle.next_descriptor.sequence);
+  EXPECT_EQ(hash_identity_descriptor_v2(policy.nettype, policy.genesis_hash,
+      policy.parameter_set_hash, predecessor), recovered.lifecycle.previous_descriptor_hash);
+  ASSERT_EQ(semantic_status_v2::accepted, state.apply_transaction(
+      recovered.records, {2881, false, nullptr, nullptr}, source, summary));
+  EXPECT_TRUE(state.membership().has_admission(identity, 5));
+  EXPECT_EQ(nullptr, state.lifecycle().descriptor_for_epoch(identity, 3));
+  EXPECT_EQ(nullptr, state.lifecycle().descriptor_for_epoch(identity, 4));
+  ASSERT_NE(nullptr, state.lifecycle().descriptor_for_epoch(identity, 1));
+  EXPECT_EQ(0u, state.lifecycle().descriptor_for_epoch(identity, 1)->sequence);
+  ASSERT_NE(nullptr, state.lifecycle().descriptor_for_epoch(identity, 5));
+  EXPECT_EQ(1u, state.lifecycle().descriptor_for_epoch(identity, 5)->sequence);
+}
+
+TEST(epose_service_producer_v2, history_selection_defers_future_and_preserves_deregistration)
+{
+  EXPECT_EQ(service_enrollment_action_v2::initial,
+      select_service_enrollment_action_v2(nullptr, 5));
+  identity_descriptor_v2 descriptor{};
+  descriptor.effective_epoch = 6;
+  descriptor.expiry_epoch = 8;
+  EXPECT_EQ(service_enrollment_action_v2::deferred,
+      select_service_enrollment_action_v2(&descriptor, 5));
+  EXPECT_EQ(service_enrollment_action_v2::renewal,
+      select_service_enrollment_action_v2(&descriptor, 6));
+  EXPECT_EQ(service_enrollment_action_v2::renewal,
+      select_service_enrollment_action_v2(&descriptor, 9));
+  descriptor.expiry_epoch = descriptor.effective_epoch;
+  for (uint64_t epoch : {5u, 6u, 9u})
+    EXPECT_EQ(service_enrollment_action_v2::deregistered,
+        select_service_enrollment_action_v2(&descriptor, epoch));
+}
+
+TEST(epose_service_producer_v2, expired_recovery_keeps_authority_reward_and_deregistration_guards)
+{
+  const auto policy = parameters();
+  auto config = configuration();
+  service_enrollment_v2 initial{};
+  ASSERT_EQ(service_producer_status_v2::accepted, build_initial_service_enrollment_v2(
+      policy, config, policy.genesis_hash, 1000, initial));
+  config.target_epoch = 5;
+  config.expiry_epoch = 7;
+  auto descriptor = initial.lifecycle.next_descriptor;
+  service_enrollment_v2 result{};
+  auto wrong_reward = config;
+  wrong_reward.reward_address = configuration().reward_address;
+  EXPECT_EQ(service_producer_status_v2::invalid_configuration, build_service_renewal_enrollment_v2(
+      policy, wrong_reward, descriptor, hash_text("recovery-context"), 1000, result));
+  EXPECT_TRUE(result.records.empty());
+  auto wrong_key = config;
+  crypto::generate_keys(wrong_key.keystore.service_public_key, wrong_key.keystore.service_secret_key);
+  EXPECT_EQ(service_producer_status_v2::invalid_configuration, build_service_renewal_enrollment_v2(
+      policy, wrong_key, descriptor, hash_text("recovery-context"), 1000, result));
+  EXPECT_TRUE(result.records.empty());
+  descriptor.expiry_epoch = descriptor.effective_epoch;
+  EXPECT_EQ(service_producer_status_v2::invalid_configuration, build_service_renewal_enrollment_v2(
+      policy, config, descriptor, hash_text("recovery-context"), 1000, result));
+  EXPECT_TRUE(result.records.empty());
+}
+
+TEST(epose_service_producer_v2, expired_recovery_selection_tracks_canonical_rollback)
+{
+  const auto policy = parameters();
+  auto config = configuration();
+  service_enrollment_v2 initial{};
+  ASSERT_EQ(service_producer_status_v2::accepted, build_initial_service_enrollment_v2(
+      policy, config, policy.genesis_hash, 1000, initial));
+  lifecycle_registry_v2 registry{policy.nettype, policy.genesis_hash, policy.parameter_set_hash};
+  auto before_registration = registry.checkpoint();
+  ASSERT_EQ(lifecycle_status_v2::accepted, registry.apply(initial.lifecycle, 0, 1, nullptr, &before_registration));
+  const auto identity = initial.lifecycle.next_descriptor.identity_id;
+  const auto original_hash = registry.state_hash();
+  auto before_recovery = registry.checkpoint();
+  config.target_epoch = 5;
+  config.expiry_epoch = 7;
+  service_enrollment_v2 recovered{};
+  ASSERT_EQ(service_producer_status_v2::accepted, build_service_renewal_enrollment_v2(
+      policy, config, *registry.latest(identity), hash_text("recovery-context"), 1000, recovered));
+  ASSERT_EQ(lifecycle_status_v2::accepted, registry.apply(recovered.lifecycle, 4, 5, nullptr, &before_recovery));
+  EXPECT_EQ(service_enrollment_action_v2::deferred,
+      select_service_enrollment_action_v2(registry.latest(identity), 4));
+  registry.rollback(before_recovery);
+  EXPECT_EQ(original_hash, registry.state_hash());
+  EXPECT_EQ(service_enrollment_action_v2::renewal,
+      select_service_enrollment_action_v2(registry.latest(identity), 4));
+  EXPECT_EQ(0u, registry.latest(identity)->sequence);
+
+  auto before_deregistration = registry.checkpoint();
+  lifecycle_record_v2 deregistration{};
+  deregistration.action = lifecycle_action_v2::deregister_identity;
+  deregistration.previous_descriptor_hash = hash_identity_descriptor_v2(
+      policy.nettype, policy.genesis_hash, policy.parameter_set_hash, *registry.latest(identity));
+  deregistration.next_descriptor = *registry.latest(identity);
+  deregistration.next_descriptor.sequence = 1;
+  deregistration.next_descriptor.effective_epoch = 2;
+  deregistration.next_descriptor.expiry_epoch = 2;
+  ASSERT_TRUE(sign_lifecycle_record_v2(policy.nettype, policy.genesis_hash,
+      policy.parameter_set_hash, deregistration, config.keystore.operator_secret_key,
+      config.keystore.service_secret_key));
+  ASSERT_EQ(lifecycle_status_v2::accepted,
+      registry.apply(deregistration, 1, 2, nullptr, &before_deregistration));
+  EXPECT_EQ(service_enrollment_action_v2::deregistered,
+      select_service_enrollment_action_v2(registry.latest(identity), 4));
+  registry.rollback(before_deregistration);
+  EXPECT_EQ(original_hash, registry.state_hash());
+  EXPECT_EQ(service_enrollment_action_v2::renewal,
+      select_service_enrollment_action_v2(registry.latest(identity), 4));
+  registry.rollback(before_registration);
+  EXPECT_EQ(nullptr, registry.latest(identity));
+  EXPECT_EQ(service_enrollment_action_v2::initial,
+      select_service_enrollment_action_v2(registry.latest(identity), 4));
+}

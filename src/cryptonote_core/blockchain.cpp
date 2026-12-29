@@ -1117,6 +1117,24 @@ Blockchain::get_epose_identity_descriptors_v2(uint64_t epoch) const
       : std::vector<qwertycoin::epose::identity_descriptor_v2>{};
 }
 //------------------------------------------------------------------
+bool Blockchain::get_epose_latest_identity_descriptor_v2(
+    const crypto::hash &identity_id,
+    qwertycoin::epose::identity_descriptor_v2 &descriptor, bool &found) const
+{
+  CRITICAL_REGION_LOCAL(m_blockchain_lock);
+  descriptor = {};
+  found = false;
+  if (!m_epose_v2)
+    return false;
+  const auto *latest = m_epose_v2->state().lifecycle().latest(identity_id);
+  if (latest != nullptr)
+  {
+    descriptor = *latest; // Never return a pointer across the chain lock.
+    found = true;
+  }
+  return true;
+}
+//------------------------------------------------------------------
 bool Blockchain::get_epose_membership_snapshot_v2(
     uint64_t epoch, qwertycoin::epose::membership_snapshot_v2 &snapshot) const
 {

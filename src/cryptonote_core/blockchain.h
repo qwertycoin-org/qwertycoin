@@ -966,6 +966,9 @@ namespace cryptonote
     std::vector<qwertycoin::epose::service_attestation> get_epose_attestations() const;
     std::vector<crypto::public_key> get_epose_qualified_service_nodes(uint64_t epoch) const;
     std::vector<qwertycoin::epose::identity_descriptor_v2> get_epose_identity_descriptors_v2(uint64_t epoch) const;
+    // False means canonical state is unavailable, not that the identity is new.
+    bool get_epose_latest_identity_descriptor_v2(const crypto::hash &identity_id,
+        qwertycoin::epose::identity_descriptor_v2 &descriptor, bool &found) const;
     bool get_epose_membership_snapshot_v2(uint64_t epoch, qwertycoin::epose::membership_snapshot_v2 &snapshot) const;
     bool get_epose_qualification_v2(uint64_t epoch, qwertycoin::epose::qualification_set_v2 &qualification) const;
     bool get_epose_consensus_parameters_v2(qwertycoin::epose::consensus_parameters_v2 &parameters) const;

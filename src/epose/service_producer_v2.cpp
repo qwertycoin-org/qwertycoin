@@ -622,6 +622,20 @@ namespace epose
     return true;
   }
 
+  service_enrollment_action_v2 select_service_enrollment_action_v2(
+      const identity_descriptor_v2 *latest, const uint64_t target_epoch)
+  {
+    if (latest == nullptr)
+      return service_enrollment_action_v2::initial;
+    // A zero-length lease is the canonical deregistration marker. Automatic
+    // service mode must not undo an operator's explicit deregistration.
+    if (latest->expiry_epoch == latest->effective_epoch)
+      return service_enrollment_action_v2::deregistered;
+    if (latest->effective_epoch > target_epoch)
+      return service_enrollment_action_v2::deferred;
+    return service_enrollment_action_v2::renewal;
+  }
+
   service_producer_status_v2 build_service_renewal_enrollment_v2(
       const consensus_parameters_v2 &parameters,
       const service_enrollment_config_v2 &configuration,
@@ -654,6 +668,7 @@ namespace epose
             configuration.keystore.service_public_key,
             configuration.keystore.service_secret_key)
         || current_descriptor.sequence == std::numeric_limits<uint64_t>::max()
+        || current_descriptor.expiry_epoch <= current_descriptor.effective_epoch
         || target_epoch < current_descriptor.effective_epoch
         || target_epoch > std::numeric_limits<uint64_t>::max() - 2)
       return service_producer_status_v2::invalid_configuration;
