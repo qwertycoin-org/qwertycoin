@@ -102,6 +102,23 @@ latest checkpoint.
 | 63359 | Epoch 87 end | `ad534b864e56d7c7f6d1ba6c3c63b3c62c0bd07936afc11cae033f653ac041e8` | `0x4d80a6e820a` |
 | 64079 | Epoch 88 end | `60ae4aeb206b14fb7778bc0985b827547f2ba44848a551798176e53b02eea5fc` | `0x4dfd6f1190b` |
 | 64799 | Epoch 89 end | `52ae67c7917a3874f1fa72ada243695f6c8d0da3b0a72accf1cf24b674636cdb` | `0x4e5ac7d8355` |
+| 65519 | Epoch 90 end | `5e05099a9c118ae57380475b2c84904ecfca9024dc354bf63cd89375d4a6a5e0` | `0x4eb6ebd5997` |
+| 66239 | Epoch 91 end | `e3234dfe758526b3206705d2e89a0b7a6dd878ccc47ec8f3fafecf6f71a29ce5` | `0x4f119b098af` |
+| 66959 | Epoch 92 end | `6a714a79d866fcefcd3cb947fcdba68c8c365c823b146bcc17b304ac1e246e45` | `0x4f6c793ba78` |
+| 67679 | Epoch 93 end | `3fdc1f8dfe6dcc878ae74cda05c476681f7e74c6752c40cf66d45ac8e005349e` | `0x4fbfdf42184` |
+| 68399 | Epoch 94 end | `8ee013b900ab56d593a961d2c1df6caab1a3fc6997270bde08cfb5345f129cf3` | `0x502ca5ac30f` |
+| 69119 | Epoch 95 end | `0d3e5eec7f3779a2b03bf76c29171b4384aa35728e66eade3a1afad1a10ef201` | `0x508f5873dfc` |
+| 69839 | Epoch 96 end | `b059edeb938bbad3f9c00137e073462bc7eb78b8604d388b17d4744eef344a3e` | `0x50cf4e33db2` |
+| 70559 | Epoch 97 end | `47c52456eebd20c5f212171aec45a18b01e13f8e5ba08be5e1e359e3fa4b06f1` | `0x511213111e4` |
+| 71279 | Epoch 98 end | `1ac44caba1835756ed5f2e0678621327126d4134e393bbb85e0fca8974b17a7d` | `0x5155a385f64` |
+| 71999 | Epoch 99 end | `29ec03df18ef928d283412a2de27b12b9c2b7baa18ee03f49703211c9e0ac9b5` | `0x51983a7fc3f` |
+| 72719 | Epoch 100 end | `bc8ffaa11a431dcef5e2ed761171374cadfe5368285fb138edc16d55d12f87d2` | `0x51db7530d88` |
+| 73439 | Epoch 101 end | `5ac55ed094957731556e0a3e88c96a3756cbfbf02e5b572da7677a05970f435a` | `0x520a33bf92d` |
+| 74159 | Epoch 102 end | `e87ece9d13a9608ff115947927cce9239a47ddc205f3dd04a982c04ba63524a9` | `0x522ef7e346d` |
+| 74879 | Epoch 103 end | `d234482f3fed8e16567ea8f3214b9e6b2e36387f6b3914a3c8bb269125e7bc2c` | `0x5258421ea28` |
+| 75599 | Epoch 104 end | `5d80f9b00f42b797f655cd439fb840690172f2cf08275c7ea970d7f5b58426ff` | `0x527ecede491` |
+| 76319 | Epoch 105 end | `63bab6a3d982f6ecc27ef1b2af44013274829fd31f1eaaa6c983e5383535e3b6` | `0x52961ee5bcc` |
+| 77039 | Epoch 106 end | `10828933fd065db1008cc6a92f989d2993355870779f23bf63ec9bc587b9481f` | `0x52aefe0af0c` |
 
 Each post-genesis `Epoch N end` entry is the end of a completed 720-block
 EPoSE epoch. The table is intentionally append-only: existing height, hash, and
